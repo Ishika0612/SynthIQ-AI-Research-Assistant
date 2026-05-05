@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>SynthIQ - AI Research Assistant</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:'Inter',sans-serif;
+}
+
+body{
+  display:flex;
+  height:100vh;
+  background:#0f172a;
+  color:#e2e8f0;
+}
+
+.left{
+  width:300px;
+  background:#020617;
+  padding:25px;
+  border-right:1px solid #1e293b;
+  display:flex;
+  flex-direction:column;
+  gap:15px;
+}
+
+.logo{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  margin-bottom:10px;
+}
+
+.logo img{
+  width:50px;
+  height:50px;
+  object-fit:contain;
+  padding:6px;
+}
+
+.logo span{
+  font-size:22px;
+  font-weight:600;
+  background: linear-gradient(90deg,#38bdf8,#0ea5e9);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+
+input{
+  padding:12px;
+  border-radius:8px;
+  border:none;
+  background:#1e293b;
+  color:white;
+  outline:none;
+}
+
+button{
+  padding:12px;
+  border:none;
+  border-radius:8px;
+  background:#38bdf8;
+  color:white;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+button:hover{
+  background:#0ea5e9;
+}
+
+.right{
+  flex:1;
+  padding:30px;
+  overflow-y:auto;
+}
+
+.card{
+  background:#1e293b;
+  padding:22px;
+  border-radius:14px;
+  margin-bottom:20px;
+  display:none;
+  animation:fade 0.4s ease;
+}
+
+@keyframes fade{
+  from{opacity:0; transform:translateY(10px)}
+  to{opacity:1; transform:translateY(0)}
+}
+
+.card h3{
+  color:#38bdf8;
+  margin-bottom:12px;
+}
+
+.markdown{
+  line-height:1.8;
+  font-size:15px;
+}
+
+.markdown p{margin-bottom:14px;}
+.markdown h1,.markdown h2,.markdown h3{
+  color:#38bdf8;
+  margin:14px 0;
+}
+
+.loading{
+  display:none;
+  text-align:center;
+  margin-top:20px;
+}
+
+.brain-loader{
+  font-size:32px;
+  color:#38bdf8;
+  animation:pulse 1.2s infinite;
+}
+
+@keyframes pulse{
+  0%{transform:scale(1); opacity:0.6;}
+  50%{transform:scale(1.2); opacity:1;}
+  100%{transform:scale(1); opacity:0.6;}
+}
+
+.thinking-text{margin-top:10px;font-size:14px;color:#38bdf8;}
+
+.dots::after{
+  content:"";
+  animation:dots 1.5s infinite;
+}
+
+@keyframes dots{
+  0%{content:"";}
+  33%{content:".";}
+  66%{content:"..";}
+  100%{content:"...";}
+}
+
+.download-btn{
+  margin-top:10px;
+  background:#22c55e;
+}
+
+.download-btn:hover{
+  background:#16a34a;
+}
+
+/* TOP RIGHT AUTH */
+.top-auth{
+  position:fixed;
+  top:15px;
+  right:15px;
+  display:flex;
+  gap:10px;
+  z-index:999;
+}
+
+.top-auth button:disabled{
+  opacity:0.4;
+  cursor:not-allowed;
+}
+
+/* ================= LIGHT THEME ADDITION ONLY ================= */
+
+body.light {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+body.light .left {
+  background: #ffffff !important;
+  border-right: 1px solid #cbd5e1 !important;
+}
+
+body.light input {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+body.light .card {
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+
+body.light .markdown h1,
+body.light .markdown h2,
+body.light .markdown h3 {
+  color: #0ea5e9 !important;
+}
+
+/* Keep recent search items dark even in light theme */
+body.light #historyList div{
+  background:#1e293b !important;
+  color:#e2e8f0 !important;
+}
+
+body.light #historyList span{
+  color:#e2e8f0 !important;
+}
+
+/* ================= IMPROVED REPORT VIEW ================= */
+
+.markdown {
+  line-height: 1.9;
+  font-size: 15px;
+  word-wrap: break-word;
+}
+
+/* paragraphs */
+.markdown p {
+  margin-bottom: 12px;
+}
+
+/* headings */
+.markdown h1,
+.markdown h2,
+.markdown h3 {
+  margin: 18px 0 10px;
+  font-weight: 600;
+  color: #38bdf8;
+}
+
+/* lists */
+.markdown ul,
+.markdown ol {
+  margin: 10px 0 10px 20px;
+  padding-left: 15px;
+}
+
+.markdown li {
+  margin-bottom: 6px;
+}
+
+/* tables */
+.markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 15px 0;
+  overflow-x: auto;
+  display: block;
+}
+
+.markdown th,
+.markdown td {
+  border: 1px solid #334155;
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.markdown th {
+  background: #1e293b;
+  color: #38bdf8;
+}
+
+/* code blocks */
+.markdown pre {
+  background: #0b1220;
+  padding: 12px;
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.markdown code {
+  background: #1e293b;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- TOP RIGHT AUTH BUTTONS -->
+<div class="top-auth">
+  <button onclick="toggleTheme()" id="themeBtn"><i class="fas fa-moon"></i></button>
+  <button id="signupBtn" onclick="signup()"><i class="fas fa-user-plus"></i> Signup</button>
+  <button id="loginBtn" onclick="login()"><i class="fas fa-sign-in-alt"></i> Login</button>
+  <button id="logoutBtn" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+</div>
+
+<div class="left">
+
+  <div class="logo">
+    <img src="logo.png" alt="SynthIQ Logo">
+    <span>SynthIQ</span>
+  </div>
+
+  <input id="query" placeholder="Search topic...">
+  <button onclick="search()"><i class="fas fa-search"></i> Search</button>
+
+<button class="download-btn" id="downloadBtn" style="display:none;" onclick="downloadReport()">
+  <i class="fas fa-download"></i> Download Report
+</button>
+
+<div class="loading" id="loading" style="margin-top:10px;">
+  <div class="brain-loader"><i class="fas fa-spinner fa-spin"></i></div>
+  <p class="thinking-text">SynthIQ is thinking<span class="dots"></span></p>
+</div>
+
+
+  <div style="margin-top:20px;">
+  <h3 style="color:#38bdf8; font-size:14px; margin-bottom:10px;">
+    📌 Recent
+  </h3>
+
+  <div id="historyList"></div>
+</div>
+</div>
+
+
+<div class="right">
+  <div id="summary" class="card"></div>
+  <div id="analysis" class="card"></div>
+</div>
+
+<script>
+let lastReport = "";
+let lastAnalysis = "";
+
+const BASE_URL = "http://127.0.0.1:8000";
+marked.setOptions({
+  breaks: true,
+  gfm: true
+});
+
+window.onload = () => {
+  const token = localStorage.getItem("token");
+
+  // ❌ not logged in → send to auth page
+  if(!token){
+    window.location.href = "auth.html";
+    return;
+  }
+
+  loadHistory();
+  updateAuthState();
+};
+
+function updateAuthState(){
+  const token = localStorage.getItem("token");
+
+  const loginBtn = document.getElementById("loginBtn");
+  const signupBtn = document.getElementById("signupBtn");
+  const logoutBtn = document.getElementById("logoutBtn");
+
+  if(!loginBtn || !signupBtn || !logoutBtn) return;
+
+  if(token){
+    // logged in → show logout only
+    loginBtn.style.display = "none";
+    signupBtn.style.display = "none";
+    logoutBtn.style.display = "inline-block";
+  } else {
+    // logged out → show login + signup only
+    loginBtn.style.display = "inline-block";
+    signupBtn.style.display = "inline-block";
+    logoutBtn.style.display = "none";
+  }
+}
+
+function downloadReport() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  let y = 15;
+
+  // साफ text (markdown symbols हटाने के लिए)
+  const clean = (text) => {
+    return (text || "")
+      .replace(/[#*_`>-]/g, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  };
+
+  // TEXT WRITE (AUTO PAGE BREAK)
+  const write = (text, size = 11, bold = false) => {
+    doc.setFont("helvetica", bold ? "bold" : "normal");
+    doc.setFontSize(size);
+
+    const lines = doc.splitTextToSize(text, 180);
+
+    lines.forEach(line => {
+      if (y > 270) {
+        doc.addPage();
+        y = 15;
+      }
+      doc.text(line, 15, y);
+      y += 6;
+    });
+  };
+
+  // TITLE
+  const title = (text) => {
+    if (y > 260) {
+      doc.addPage();
+      y = 15;
+    }
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(18);
+    doc.text(text, 15, y);
+    y += 12;
+  };
+
+  // SECTION HEADING
+  const section = (text) => {
+    if (y > 265) {
+      doc.addPage();
+      y = 15;
+    }
+    y += 5;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(14);
+    doc.text(text, 15, y);
+    y += 8;
+  };
+
+  // BULLETS
+  const bullets = (text) => {
+    const items = text.split("\n").filter(Boolean);
+
+    items.forEach(item => {
+      if (y > 270) {
+        doc.addPage();
+        y = 15;
+      }
+      write("• " + item.trim());
+    });
+  };
+
+  // ================= HEADER =================
+  title("SynthIQ Research Report");
+
+  // ================= OVERVIEW =================
+  section("Overview");
+  write(clean(lastReport));
+
+  // ================= ANALYSIS =================
+  section("Analysis");
+
+  const analysis = clean(lastAnalysis);
+
+  const strengths = analysis.match(/Strengths:(.*?)(Areas to improve:|$)/s);
+  const improvements = analysis.match(/Areas to improve:(.*?)(One line verdict:|$)/s);
+  const verdict = analysis.match(/One line verdict:(.*)/s);
+
+  if (strengths) {
+    write("Strengths:", 12, true);
+    bullets(strengths[1]);
+  }
+
+  if (improvements) {
+    write("Areas to Improve:", 12, true);
+    bullets(improvements[1]);
+  }
+
+  if (verdict) {
+    write("Verdict:", 12, true);
+    write(verdict[1]);
+  }
+
+  // SAVE PDF
+  doc.save("SynthIQ_Report.pdf");
+}
+async function search(){
+  const query=document.getElementById("query").value.trim();
+  if(!query) return;
+
+  const loading=document.getElementById("loading");
+  const summary=document.getElementById("summary");
+  const analysis=document.getElementById("analysis");
+
+  loading.style.display="block";
+  summary.style.display="none";
+  analysis.style.display="none";
+
+  document.getElementById("downloadBtn").style.display = "none";
+
+  try{
+    const res=await fetch(BASE_URL+"/research",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":"Bearer " + localStorage.getItem("token")
+      },
+      body:JSON.stringify({query})
+    });
+
+    const data=await res.json();
+    loading.style.display="none";
+
+    if(res.status === 401){
+      alert(data.detail || "Please login first");
+      return;
+    }
+
+    lastReport = data.report || "";
+    lastAnalysis = data.feedback || "";
+
+    document.getElementById("downloadBtn").style.display = "block";
+
+    summary.style.display="block";
+    summary.innerHTML=`
+      <h3><i class="fas fa-file-alt"></i> Overview</h3>
+      <div class="markdown">${marked.parse(lastReport)}</div>
+    `;
+
+    analysis.style.display="block";
+    analysis.innerHTML=`
+      <h3><i class="fas fa-chart-line"></i> Analysis</h3>
+      <div class="markdown">${marked.parse(lastAnalysis)}</div>
+    `;
+
+    loadHistory();
+
+  }catch(err){
+    loading.style.display="none";
+    alert("Backend not running!");
+  }
+}
+
+
+async function signup(){
+  const email = document.getElementById("signupEmail").value;
+  const password = document.getElementById("signupPassword").value;
+
+  const res = await fetch(BASE_URL + "/signup", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({email,password})
+  });
+
+  const data = await res.json();
+
+  alert(data.msg || "Signup successful");
+
+  if(data.msg){
+    switchForm();
+  }
+}
+
+async function login(){
+  const email = document.getElementById("loginEmail").value;
+  const password = document.getElementById("loginPassword").value;
+
+  const res = await fetch(BASE_URL + "/login", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({email,password})
+  });
+
+  const data = await res.json();
+
+  if(data.token){
+    localStorage.setItem("token", data.token);
+
+    // ✅ GO TO MAIN APP
+    window.location.href = "index.html";
+  } else {
+    alert("Invalid credentials");
+  }
+  loadHistory();
+}
+
+function logout(){
+  localStorage.removeItem("token");
+
+  // ✅ go back to login page
+  window.location.href = "auth.html";
+}
+
+// HISTORY
+async function loadHistory() {
+  try{
+    const res = await fetch(BASE_URL + "/history", {
+      headers: {
+        "Authorization": "Bearer " + localStorage.getItem("token")
+      }
+    });
+
+    const data = await res.json();
+
+    const box = document.getElementById("historyList");
+    if(!box) return;
+
+    box.innerHTML = "";
+
+    if (!data.length) {
+      box.innerHTML = "<p style='color:gray;font-size:12px;'>No history yet</p>";
+      return;
+    }
+
+    data.reverse().forEach((item) => {
+      const div = document.createElement("div");
+
+      div.style.display = "flex";
+      div.style.justifyContent = "space-between";
+      div.style.alignItems = "center";
+      div.style.padding = "8px";
+      div.style.marginBottom = "6px";
+      div.style.background = "#1e293b";
+      div.style.borderRadius = "8px";
+      div.style.cursor = "pointer";
+
+      const title = document.createElement("span");
+      title.innerText = item.query;
+      title.style.fontSize = "13px";
+      title.onclick = () => showHistory(item);
+
+      const del = document.createElement("span");
+      del.innerText = "🗑";
+      del.style.cursor = "pointer";
+      del.style.color = "red";
+
+      del.onclick = (e) => {
+        e.stopPropagation();
+        deleteHistory(item.query);
+      };
+
+      div.appendChild(title);
+      div.appendChild(del);
+
+      box.appendChild(div);
+    });
+  }catch(e){
+    console.log("History load failed", e);
+  }
+}
+
+async function deleteHistory(query) {
+  const confirmDelete = confirm("Delete this history?");
+  if (!confirmDelete) return;
+
+  const res = await fetch(BASE_URL + "/delete-history", {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + localStorage.getItem("token")
+    },
+    body: JSON.stringify({ query })
+  });
+
+  const data = await res.json();
+  alert(data.message || "Deleted");
+
+  loadHistory();
+}
+
+function showHistory(item) {
+  document.getElementById("summary").style.display = "block";
+  document.getElementById("analysis").style.display = "block";
+
+  document.getElementById("summary").innerHTML = `
+    <h3>${item.query}</h3>
+    <div class="markdown">${marked.parse(item.report)}</div>
+  `;
+
+  document.getElementById("analysis").innerHTML = `
+    <h3>Analysis</h3>
+    <div class="markdown">${marked.parse(item.feedback)}</div>
+  `;
+}
+
+function toggleTheme(){
+  document.body.classList.toggle("light");
+
+  const btn = document.getElementById("themeBtn");
+  const isLight = document.body.classList.contains("light");
+
+  if(isLight){
+    btn.innerHTML = '<i class="ri-sun-fill"></i>';  // light mode → sun
+    localStorage.setItem("theme","light");
+  } else {
+    btn.innerHTML = '<i class="fas fa-moon"></i>'; // dark mode → moon
+    localStorage.setItem("theme","dark");
+  }
+}
+
+// restore theme on reload
+window.addEventListener("load", () => {
+  const theme = localStorage.getItem("theme");
+  const btn = document.getElementById("themeBtn");
+
+  if(theme === "light"){
+    document.body.classList.add("light");
+    if(btn) btn.innerHTML = '<i class="ri-sun-fill"></i>';
+  }
+});
+
+
+</script>
+
+</body>
+</html>

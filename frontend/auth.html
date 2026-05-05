@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>SynthIQ Auth</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet">
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:'Inter',sans-serif;
+}
+
+/* PAGE */
+body{
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background: radial-gradient(circle at top, #0ea5e9, #0f172a);
+  position:relative;
+  transition:0.3s;
+}
+
+/* LIGHT THEME (BOLD + CLEAN) */
+body.light{
+  background:#eaf2ff;
+}
+
+/* BRAND */
+.brand{
+  position:absolute;
+  top:20px;
+  left:20px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-size:20px;
+  font-weight:600;
+  color:white;
+}
+
+body.light .brand{
+  color:#0f172a;
+}
+
+.brand img{
+  width:35px;
+  height:35px;
+}
+
+/* THEME BUTTON */
+.theme-btn{
+  position:absolute;
+  top:20px;
+  right:20px;
+  width:45px;
+  height:45px;
+  border-radius:50%;
+  border:none;
+  cursor:pointer;
+  background:#38bdf8;
+  color:white;
+}
+
+/* CARD */
+.card{
+  width:380px;
+  padding:30px;
+  border-radius:16px;
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(15px);
+  border:1px solid rgba(255,255,255,0.2);
+  color:white;
+
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+  transition:0.3s;
+}
+
+/* LIGHT CARD */
+body.light .card{
+  background:#ffffff;
+  color:#0f172a;
+  border:1px solid #cbd5e1;
+  box-shadow:0 10px 30px rgba(0,0,0,0.08);
+}
+
+/* TITLE */
+.card h2{
+  margin-bottom:15px;
+}
+
+/* INPUT */
+input{
+  width:100%;
+  padding:12px;
+  margin:10px 0;
+  border:none;
+  border-radius:10px;
+  outline:none;
+  background:rgba(255,255,255,0.15);
+  color:white;
+}
+
+/* LIGHT INPUT (BOLD) */
+body.light input{
+  background:#ffffff;
+  color:#0f172a;
+  border:1px solid #cbd5e1;
+}
+
+body.light input::placeholder{
+  color:#64748b;
+}
+
+/* BUTTON */
+button{
+  width:100%;
+  padding:12px;
+  border:none;
+  border-radius:10px;
+  background:#38bdf8;
+  color:white;
+  cursor:pointer;
+  font-weight:500;
+}
+
+/* LIGHT BUTTON */
+body.light button{
+  background:#0ea5e9;
+}
+
+/* TOGGLE */
+.toggle{
+  margin-top:12px;
+  font-size:13px;
+  cursor:pointer;
+  color:#cbd5e1;
+}
+
+body.light .toggle{
+  color:#334155;
+}
+
+.toggle span{
+  color:#38bdf8;
+  font-weight:500;
+}
+
+body.light .toggle span{
+  color:#0284c7;
+  font-weight:600;
+}
+
+/* FORMS */
+.form{ display:none; }
+.form.active{ display:block; }
+
+</style>
+</head>
+
+<body>
+
+<!-- BRAND -->
+<div class="brand">
+  <img src="logo.png" alt="logo">
+  <span>SynthIQ</span>
+</div>
+
+<!-- THEME BUTTON -->
+<button class="theme-btn" id="themeBtn" onclick="toggleTheme()">
+  <i class="ri-moon-fill"></i>
+</button>
+
+<!-- CARD -->
+<div class="card">
+
+  <!-- LOGIN -->
+  <div id="loginForm" class="form active">
+    <h2>Login</h2>
+
+    <input id="loginEmail" placeholder="Email">
+    <input id="loginPassword" type="password" placeholder="Password">
+
+    <button onclick="login()">Login</button>
+
+    <div class="toggle" onclick="switchForm()">
+      New user? <span>Signup</span>
+    </div>
+  </div>
+
+  <!-- SIGNUP -->
+  <div id="signupForm" class="form">
+    <h2>Signup</h2>
+
+    <input id="signupEmail" placeholder="Email">
+    <input id="signupPassword" type="password">
+
+    <button onclick="signup()">Create Account</button>
+
+    <div class="toggle" onclick="switchForm()">
+      Already have account? <span>Login</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+
+const BASE_URL = "http://127.0.0.1:8000";
+
+window.onload = () => {
+  const token = localStorage.getItem("token");
+
+  if(token){
+    window.location.href = "index.html";
+  }
+};
+
+/* SWITCH FORM */
+function switchForm(){
+  document.getElementById("loginForm").classList.toggle("active");
+  document.getElementById("signupForm").classList.toggle("active");
+}
+
+/* THEME */
+function toggleTheme(){
+  document.body.classList.toggle("light");
+
+  const btn = document.getElementById("themeBtn");
+  const isLight = document.body.classList.contains("light");
+
+  if(isLight){
+    btn.innerHTML = '<i class="ri-sun-fill"></i>';
+    localStorage.setItem("theme","light");
+  } else {
+    btn.innerHTML = '<i class="ri-moon-fill"></i>';
+    localStorage.setItem("theme","dark");
+  }
+}
+
+/* RESTORE THEME */
+window.onload = () => {
+  if(localStorage.getItem("theme")==="light"){
+    document.body.classList.add("light");
+    document.getElementById("themeBtn").innerHTML = '<i class="ri-sun-fill"></i>';
+  }
+};
+
+/* LOGIN */
+async function login(){
+  const email = document.getElementById("loginEmail").value;
+  const password = document.getElementById("loginPassword").value;
+
+  const res = await fetch(BASE_URL+"/login",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({email,password})
+  });
+
+  const data = await res.json();
+
+  if(data.token){
+    localStorage.setItem("token", data.token);
+    window.location.href = "index.html";
+  } else {
+    alert("Invalid credentials");
+  }
+}
+
+/* SIGNUP */
+async function signup(){
+  const email = document.getElementById("signupEmail").value;
+  const password = document.getElementById("signupPassword").value;
+
+  const res = await fetch(BASE_URL+"/signup",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({email,password})
+  });
+
+  const data = await res.json();
+
+  alert(data.msg || "Signup done");
+
+  if(data.msg){
+    switchForm();
+  }
+}
+
+</script>
+
+</body>
+</html>
